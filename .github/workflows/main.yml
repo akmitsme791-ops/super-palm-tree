@@ -5,7 +5,7 @@ on:
 
 jobs:
   desktop:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60 # Max 360 for public repos, 60-120 recommended
     steps:
       - name: Enable VNC and Set Password
@@ -22,7 +22,9 @@ jobs:
             -clientopts -setvncpw -vncpw "$VNC_PASSWORD" \
             -restart -agent -privs -all
 
-      - name: Start Tunnel (Ngrok / Tailscale / Cloudflare)
+      - name: Start Tunnel (Cloudflare)
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
           brew install cloudflared
           cloudflared tunnel --url tcp://localhost:5900
