@@ -1,0 +1,28 @@
+name: macOS Desktop Access
+
+on:
+  workflow_dispatch: # Allows manual trigger from the Actions tab
+
+jobs:
+  desktop:
+    runs-on: macos-14
+    timeout-minutes: 60 # Max 360 for public repos, 60-120 recommended
+    steps:
+      - name: Enable VNC and Set Password
+        env:
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: |
+          # Set password for the default 'runner' user
+          sudo dscl . -passwd /Users/runner "$VNC_PASSWORD"
+          
+          # Enable Apple Remote Desktop / Screen Sharing (VNC)
+          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+            -activate -configure -access -on \
+            -clientopts -setvnclegacy -vnclegacy yes \
+            -clientopts -setvncpw -vncpw "$VNC_PASSWORD" \
+            -restart -agent -privs -all
+
+      - name: Start Tunnel (Ngrok / Tailscale / Cloudflare)
+        run: |
+          brew install cloudflared
+          cloudflared tunnel --url tcp://localhost:5900
