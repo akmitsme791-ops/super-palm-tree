@@ -1,0 +1,13 @@
+name: Runner Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sanity Check
+        run: |
+          echo "Runner is working!"
+          uname -a
