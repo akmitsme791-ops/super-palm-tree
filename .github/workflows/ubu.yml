@@ -1,13 +1,38 @@
-name: Runner Check
+name: Ubuntu Desktop Access
 
 on:
   workflow_dispatch:
 
 jobs:
-  test:
+  desktop:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - name: Sanity Check
+      - name: Install XFCE and VNC Server
         run: |
-          echo "Runner is working!"
-          uname -a
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies tigervnc-standalone-server dbus-x11
+
+      - name: Configure and Start VNC
+        env:
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: |
+          mkdir -p ~/.vnc
+          echo "$VNC_PASSWORD" | vncpasswd -f > ~/.vnc/passwd
+          chmod 600 ~/.vnc/passwd
+          
+          cat << 'EOF' > ~/.vnc/xstartup
+          #!/bin/sh
+          unset SESSION_MANAGER
+          unset DBUS_SESSION_BUS_ADDRESS
+          exec startxfce4
+          EOF
+          chmod +x ~/.vnc/xstartup
+          
+          vncserver :1 -geometry 1280x800 -depth 24 -localhost yes
+
+      - name: Start Cloudflare Tunnel
+        run: |
+          curl -L https://github.com -o cloudflared
+          chmod +x cloudflared
+          ./cloudflared tunnel --url tcp://localhost:5901
